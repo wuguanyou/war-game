@@ -55,7 +55,8 @@ class Database:
             for key in ("sslmode", "sslcert", "sslkey", "sslrootcert", "options"):
                 options.pop(key, None)
             dsn = urlunsplit(url._replace(query=urlencode(options)))
-            kwargs = dict(row_factory=dict_row, connect_timeout=10, options="-c statement_timeout=15000")
+            # Poolers may reject startup options; set the timeout after connecting.
+            kwargs = dict(row_factory=dict_row, connect_timeout=10, gssencmode="disable")
             if disabled:
                 return psycopg.connect(dsn, sslmode="disable", **kwargs)
             ca = os.getenv("PG_SSL_CA")
@@ -84,6 +85,8 @@ class Database:
             conn = self.connect()
             try:
                 with conn.cursor() as cursor:
+                    if self.postgres:
+                        cursor.execute("SET statement_timeout = 15000")
                     yield Transaction(cursor, self.postgres)
                 conn.commit()
             except BaseException:

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .identity import avatar
-from .diagnostics import database_error_kind
+from .diagnostics import database_error_kind, redacted_connection_error
 
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
@@ -385,6 +385,8 @@ async def accounts_api(request: Request, operation: str):
         # Only diagnostic type/code, never connection strings, SQL values or credentials.
         logger.warning("Account request failed for %s: %s [%s]", operation,
                        type(exc).__name__, database_error_kind(exc))
+        if operation == 'account' and type(exc).__name__ == 'OperationalError':
+            logger.warning("Connection diagnostic: %s", redacted_connection_error(exc))
         message = "帳號服務暫時無法連線，請稍後重試。" if db.configured else "帳號資料庫尚未連接，可先以訪客開始遊戲。"
         return respond(dict(error=message), 503)
 
