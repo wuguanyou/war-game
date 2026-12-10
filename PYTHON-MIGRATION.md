@@ -1,5 +1,13 @@
 # Python 後端
 
+## 正式站驗收（2026-12-10）
+
+Render 已切換為 Python，沿用 https://pixel-frontier-rts.onrender.com/。既有 Supabase 專案因暫停而回報 tenant/user not found，已恢復為 Healthy，沒有重設密碼或替換資料庫。
+
+正式站驗收通過：Python 健康檢查、Supabase/TLS、帳號 API 與錯誤登入回應、HTML 和封面圖片、雙人 WebSocket、基地建造完成、迷霧、增量同步、座位重連、AI 教學房間。未使用既有玩家密碼登入，也沒有修改既有玩家資料。驗收工具為 `scripts/check-python-live.py`。
+
+本機驗證為 20 項 Python 測試通過、1 項 MySQL 實機測試跳過；15 項 Node.js 舊版回歸測試通過。後續以此處最新驗收紀錄為準，下方保留移植初期的歷史紀錄。
+
 Python 3.12+ 後端位於 `python_backend/`。網頁與素材沿用，瀏覽器繼續以 JavaScript 繪圖與處理操作。
 
 ## 啟動

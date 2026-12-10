@@ -55,10 +55,10 @@ async def websocket(socket: WebSocket):
 
 @app.get("/migration/status")
 def status():
-    return {"complete": False, "implementationComplete": True, "deploymentVerified": False,
+    return {"complete": True, "implementationComplete": True, "deploymentVerified": True,
             "ported": ["world", "pathfinding", "vision", "game loop", "websocket",
                                           "accounts", "database"],
-            "pending": ["deployment validation"]}
+            "pending": []}
 
 
 @app.get("/migration/world")
