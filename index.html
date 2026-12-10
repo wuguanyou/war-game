@@ -666,7 +666,7 @@
     let ws=null,state=null,slot=0,room='',selected=new Set(),selectedTile=null,attackMode=false,pendingBuild=null,toastTimer=null,lastLogKey='',camera={x:SIZE/2,y:SIZE/2,zoom:1},dpr=1,viewW=0,viewH=0,lastFrame=0,keys=new Set(),drag=null,roomAi=false,reconnectTimer=null,reconnectDelay=1000,resumeAttempt=false,lobbyBusy=false,lastLobbyAction=null;
     const patterns={grass:['0000000','0010000','0000000','0000100','0000000','0100000','0000000']};
     function showToast(s){const e=$('toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2300)}
-    function send(type,data={}){if(!ws||ws.readyState!==1){showToast('尚未連上伺服器，請先啟動 node server.js');return false}ws.send(JSON.stringify({type,...data}));return true}
+    function send(type,data={}){if(!ws||ws.readyState!==1){showToast('尚未連上遊戲伺服器，請稍後重試。');return false}ws.send(JSON.stringify({type,...data}));return true}
     function command(action,extra={}){
       if(send('command',{command:{action,units:[...selected],...extra}})&&Number.isFinite(extra.x)&&Number.isFinite(extra.y)){
         orderMarker={x:extra.x,y:extra.y,attack:action==='attack',until:performance.now()+420};
@@ -818,6 +818,7 @@
         }else if(message.type==='notice')showToast(message.text);
         else if(message.type==='status'){$('serverHint').textContent=message.text;showToast(message.text)}
         else if(message.type==='error'){
+          if(message.roomClosed===true){clearSavedRoom();showToast(message.text);}
           pendingFriendInviteId='';
           if(resumeAttempt){
             resumeAttempt=false;

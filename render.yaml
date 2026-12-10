@@ -1,9 +1,9 @@
 services:
   - type: web
     name: pixel-frontier-rts
-    runtime: node
+    runtime: python
     plan: free
-    buildCommand: npm install --omit=dev
-    startCommand: npm start
+    buildCommand: pip install -r requirements-python.txt
+    startCommand: python -m python_backend
     healthCheckPath: /healthz
     numInstances: 1
