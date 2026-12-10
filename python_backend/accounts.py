@@ -380,8 +380,10 @@ async def accounts_api(request: Request, operation: str):
         return respond(result)
     except AccountError as exc:
         return respond(dict(error=str(exc)), exc.status)
-    except Exception:
-        logger.warning("Account request failed for %s", operation)
+    except Exception as exc:
+        # Only diagnostic type/code, never connection strings, SQL values or credentials.
+        logger.warning("Account request failed for %s: %s [%s]", operation,
+                       type(exc).__name__, getattr(exc, 'sqlstate', None) or 'no-sqlstate')
         message = "帳號服務暫時無法連線，請稍後重試。" if db.configured else "帳號資料庫尚未連接，可先以訪客開始遊戲。"
         return respond(dict(error=message), 503)
 
