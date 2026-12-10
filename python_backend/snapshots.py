@@ -57,4 +57,3 @@ def serialize(g, owner, previous=None):
                   logs=logs, playerCount=2)
     result["tiles" if previous is None else "tileChanges"] = tiles
     return result
-

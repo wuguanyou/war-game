@@ -12,4 +12,3 @@ def avatar(value):
     ):
         return value
     return "compass:mint"
-

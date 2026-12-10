@@ -650,4 +650,3 @@ def tick(g, dt=.1):
         if g["aiThink"] > 1.25:
             g["aiThink"] = 0
             ai_play(g)
-

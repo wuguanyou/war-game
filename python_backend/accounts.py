@@ -389,4 +389,3 @@ async def accounts_api(request: Request, operation: str):
             logger.warning("Connection diagnostic: %s", redacted_connection_error(exc))
         message = "帳號服務暫時無法連線，請稍後重試。" if db.configured else "帳號資料庫尚未連接，可先以訪客開始遊戲。"
         return respond(dict(error=message), 503)
-
