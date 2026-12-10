@@ -1,8 +1,14 @@
 # 風起群島 V5.1｜像素即時策略對戰
 
+想了解程式如何運作，先讀 [中文架構說明](ARCHITECTURE.md)：包含架構圖、檔案用途，以及招募士兵從操作到畫面更新的完整流程。
+
 依 V5.1 企劃重製的網頁 RTS 原型。戰場使用 16 位元風格的 Q 版角色、建築與資源圖集。村民會依資源拿出斧頭、十字鎬或採集籃，並用木槌施工。戰鬥動畫包含各兵種攻擊、受擊、倒地和遠程彈道，戰場與效果由 Canvas 繪製。帳號和戰績支援雲端 PostgreSQL 與本機 MySQL。
 
 ## 啟動
+
+目前主後端已移植為 Python / FastAPI，見 [PYTHON-MIGRATION.md](PYTHON-MIGRATION.md)。安裝套件後，在虛擬環境執行 `python -m python_backend`，或在這台電腦雙擊 `start-python.cmd`。Python 版沿用既有網頁與資料庫格式。
+
+以下為保留的 **Node.js 舊版** 啟動與管理工具說明：
 
 1. 在此資料夾開啟終端機。
 2. 執行 `npm install` 安裝 MySQL 連線套件。
@@ -13,9 +19,9 @@
 
 ## 網路部署（Render）
 
-根目錄的 `render.yaml` 可用來建立 Render Blueprint，設定 Node.js Web Service、`npm start` 啟動指令、`/healthz` 健康檢查與單一 instance。部署完成後，分享 Render 網址及遊戲房間碼即可邀請好友。頁面會依網址自動使用安全 WebSocket 連線。
+根目錄的 `render.yaml` 已改為 Python Web Service：`pip install -r requirements-python.txt` 建置，`python -m python_backend` 啟動，使用 `/healthz` 健康檢查與單一 instance。正式站需另外部署才會切換。頁面會依網址自動使用安全 WebSocket 連線。
 
-目前房間與戰局存在單一 Node.js 程序記憶體中；服務重啟或重新部署時進行中的房間會消失。免費服務長時間閒置後會休眠，喚醒時首次載入可能較慢；瀏覽器會自動重連並嘗試恢復尚存的房間。
+目前房間與戰局存在單一伺服器程序記憶體中；服務重啟或重新部署時進行中的房間會消失。免費服務長時間閒置後會休眠，喚醒時首次載入可能較慢；瀏覽器會自動重連並嘗試恢復尚存的房間。
 
 ## 帳號與歷史戰績
 

@@ -1,0 +1,4 @@
+-r requirements-python.txt
+pytest>=8,<10
+httpx>=0.28,<1
+websockets>=14,<17
