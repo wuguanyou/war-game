@@ -47,3 +47,15 @@ CREATE TABLE IF NOT EXISTS game_match_players (
       PRIMARY KEY (match_id, slot),
       INDEX player_history (account_id, match_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS game_collections (
+  account_id VARCHAR(36) PRIMARY KEY,
+  medals INT NOT NULL,
+  selected VARCHAR(24) NOT NULL,
+  owned TEXT NOT NULL
+) CHARACTER SET utf8mb4;
+CREATE TABLE IF NOT EXISTS game_collection_rewards (
+  match_id VARCHAR(36) NOT NULL,
+  account_id VARCHAR(36) NOT NULL,
+  medals INT NOT NULL,
+  PRIMARY KEY (match_id, account_id)
+) CHARACTER SET utf8mb4;

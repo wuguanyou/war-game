@@ -8,7 +8,7 @@ def safe_name(value):
 
 def avatar(value):
     if isinstance(value, str) and len(value) <= 60000 and re.fullmatch(
-        r"(compass|sword|shield|crown|leaf|anchor):(mint|blue|rose|gold|violet)|data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", value
+        r"(compass|sword|shield|crown|leaf|anchor):(mint|blue|rose|gold|violet)|commander:(captain|scout|observer|guardian|engineer|medic)|data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", value
     ):
         return value
     return "compass:mint"

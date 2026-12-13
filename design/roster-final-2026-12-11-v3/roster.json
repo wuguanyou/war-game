@@ -1,0 +1,121 @@
+{
+  "title": "風起群島｜六人立繪本輪交付版",
+  "date": "2026-12-11",
+  "mode": "builtin_imagegen",
+  "status": "本輪最新版整理；不等同逐張定稿確認",
+  "historyFolder": "design/roster-dynamic-2026-12-11-v2",
+  "profiles": [
+    {
+      "slot": "01",
+      "id": "captain",
+      "name": "鳴嵐",
+      "role": "作戰隊長",
+      "pose": "指定圖版本／藍黑髮蝴蝶劍士",
+      "changes": "改用使用者直接指定的藍黑長馬尾、藍眼與深藍蝴蝶波紋衣裝青年男性，保留原姿勢與蝴蝶，只整理透明背景及地面陰影。",
+      "art": "characters/01-minglan.png",
+      "prompt": "prompts/01-minglan.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": true,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/01-minglan-selected-cutout-v7.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/references/01-user-selected-v7.png"
+      ],
+      "sha256": "c7498261ef69b23eea4e784988f62a2c1f9dbb654ee913a0d105f2cbee41d232"
+    },
+    {
+      "slot": "02",
+      "id": "scout",
+      "name": "莉緹",
+      "role": "偵察與信號官",
+      "pose": "側坐飛行偵察機器人",
+      "changes": "保留人物坐姿與眉眼；以連貫機身、座墊、成對風扇和腳踏承接鷹首與翼甲。",
+      "art": "characters/02-liti.png",
+      "prompt": "prompts/02-liti.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": false,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/02-liti-eagle-v3.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/02-liti-robot-v2.png",
+        "design/roster-dynamic-2026-12-11-v2/02-liti.png"
+      ],
+      "sha256": "4df69462fdb1dab6d7186bb6fa34b51ffb7e095cf1bcce6a9074bc0adcd3ac70"
+    },
+    {
+      "slot": "03",
+      "id": "observer",
+      "name": "霧羽",
+      "role": "觀測與術式協調官",
+      "pose": "術式懸浮",
+      "changes": "改為術式懸浮，用一致方向的袖襬、髮絲、書頁與少量星軌帶出魔法感，保留完整雙腳和清楚手勢。",
+      "art": "characters/03-wuyu.png",
+      "prompt": "prompts/03-wuyu.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": false,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/03-wuyu-orbit-v2.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/03-wuyu.png"
+      ],
+      "sha256": "3129f9b052ed261c95c2da4f7a48043c5af5003ffb701195c8098ab5a11635c2"
+    },
+    {
+      "slot": "04",
+      "id": "guardian",
+      "name": "凜夏",
+      "role": "城防守護者",
+      "pose": "指定圖版本／寬步持刀與掌焰",
+      "changes": "改用使用者直接指定的白紅花紋和服龍裔與寬步戰鬥姿勢；僅去白底、地面陰影並補齊右側衣片，保留原人物、刀與掌心火焰。",
+      "art": "characters/04-linxia.png",
+      "prompt": "prompts/04-linxia.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": true,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/04-linxia-selected-cutout-v13.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/references/04-user-selected-v13.png"
+      ],
+      "sha256": "ab8eb7ade2d91bb11357af418e9abae112a549e2e8972f6bb55420d42194b21f"
+    },
+    {
+      "slot": "05",
+      "id": "engineer",
+      "name": "柚芽",
+      "role": "機巧工程官",
+      "pose": "履帶維修機器人／坐姿作業",
+      "changes": "重做低重心履帶維修機器人，整合雙臂、底盤、服務座和維修艙，保留人物和修理動作。",
+      "art": "characters/05-youya.png",
+      "prompt": "prompts/05-youya.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": false,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/05-youya-tracked-v3.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/05-youya-fullframe-v2.png"
+      ],
+      "sha256": "198e177b69ae1bdb27ba8ab916e83e65585b5a81c06d90f540fda180128ea015"
+    },
+    {
+      "slot": "06",
+      "id": "medic",
+      "name": "芙蕾",
+      "role": "補給與醫務官",
+      "pose": "補給箱休整坐姿",
+      "changes": "依五張新參考改為青綠寬袖外套、白內搭和補給箱休整坐姿，保留白髮紅眼、獸耳尾巴。",
+      "art": "characters/06-fulei.png",
+      "prompt": "prompts/06-fulei.txt",
+      "status": "selected_for_this_delivery",
+      "approved": false,
+      "sourceSelectionConfirmed": false,
+      "historyArt": "design/roster-dynamic-2026-12-11-v2/06-fulei-resupply-v2.png",
+      "generationInputs": [
+        "design/roster-dynamic-2026-12-11-v2/06-fulei.png",
+        "design/roster-dynamic-2026-12-11-v2/references/06-ref-1.png",
+        "design/roster-dynamic-2026-12-11-v2/references/06-ref-3.png",
+        "design/roster-dynamic-2026-12-11-v2/references/06-ref-5.png"
+      ],
+      "sha256": "b0abb0f22a2f2226ceeecf84670bb16b5f2f92a1bc0667d3d1beeb37d5bb89e3"
+    }
+  ]
+}

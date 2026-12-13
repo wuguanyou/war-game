@@ -8,6 +8,7 @@ STARTS = ((6, 6), (33, 33))
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 AMOUNTS = {"wood": (90, 145), "stone": (100, 175), "gold": (35, 70), "food": (45, 80)}
 UNIT = {
+    "general": dict(name="將軍", hp=520, speed=2.65, vision=6, range=2.8, damage=18, buildingDamage=8, interval=1.2, cost={}, time=0),
     "villager": dict(name="村民", hp=90, speed=2.35, vision=4, range=.8, damage=4, interval=1.1, cost={"food":45}, time=13),
     "sword": dict(name="劍士", hp=180, speed=2.8, vision=4, range=1.25, damage=23, buildingDamage=18, interval=.9, cost={"food":55,"wood":15}, time=12),
     "archer": dict(name="弓箭手", hp=110, speed=2.65, vision=6, range=5.2, damage=17, buildingDamage=6, interval=1.15, cost={"food":45,"wood":28}, time=14),
@@ -130,10 +131,13 @@ def find_path(g,x,y,goal,blocked=-1):
     return search_path(g,x,y,lambda i:i==goal,blocked)
 
 def update_vision(g):
+    from .commanders import has_aura
     for p in range(2):
         seen=set()
-        sources=[(u["x"],u["y"],UNIT[u["type"]]["vision"]) for u in g["units"] if u["owner"]==p]
+        sources=[(u["x"],u["y"],(8 if u.get('character') == 'scout' else UNIT[u["type"]]["vision"])
+                  + (2 if has_aura(g, u, 'scout') and u['type'] != 'general' else 0)) for u in g["units"] if u["owner"]==p]
         sources += [(t["x"]+.5,t["y"]+.5,BUILDING[t["building"]["type"]]["vision"]) for t in g["tiles"] if t["building"] and t["building"]["owner"]==p]
+        sources += [(z['x'], z['y'], z['radius']) for z in g.get('visionZones', []) if z['owner'] == p and z['until'] > g['elapsed']]
         for x,y,r in sources:
             for yy in range(max(0,math.floor(y-r)),min(SIZE-1,math.floor(y+r))+1):
                 for xx in range(max(0,math.floor(x-r)),min(SIZE-1,math.floor(x+r))+1):

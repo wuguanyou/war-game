@@ -5,7 +5,7 @@ from .world import SIZE, UNIT, island, xy
 UNEXPLORED = [dict(x=x, y=y, unseen=True, terrain=None if island(x, y) else "water")
               for x, y in map(xy, range(SIZE * SIZE))]
 BUILDING_FIELDS = ("id", "type", "open", "owner", "hp", "maxHp", "underConstruction", "progress", "buildTime")
-UNIT_FIELDS = ("id", "owner", "type", "x", "y", "hp", "maxHp", "stance", "work", "workResource", "strike", "hit")
+UNIT_FIELDS = ("id", "owner", "type", "x", "y", "hp", "maxHp", "stance", "work", "workResource", "strike", "hit", 'character', 'rallyUntil', 'shieldUntil')
 BUILDING_DPS = {kind: round(unit["buildingDamage"] / unit["interval"] * 10) / 10
                 for kind, unit in UNIT.items() if "buildingDamage" in unit}
 
@@ -56,4 +56,11 @@ def serialize(g, owner, previous=None):
                   ownName=g["players"][owner]["name"], enemyName=g["players"][1 - owner]["name"],
                   logs=logs, playerCount=2)
     result["tiles" if previous is None else "tileChanges"] = tiles
+    player = g['players'][owner]
+    result['medalsEarned'] = g.get('medalsEarned', [0, 0])[owner]
+    result['general'] = dict(character=player.get('character', 'captain'),
+                             readyIn=max(0, player.get('generalReadyAt', 0) - g['elapsed']),
+                             skillReadyIn=max(0, player.get('skillReadyAt', 0) - g['elapsed']),
+                             unitId=next((u['id'] for u in g['units'] if u['owner'] == owner and u['type'] == 'general'), None))
+    result['visionZones'] = [z for z in g.get('visionZones', []) if z['owner'] == owner and z['until'] > g['elapsed']]
     return result
