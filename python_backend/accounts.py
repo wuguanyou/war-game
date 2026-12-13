@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .identity import avatar
 from .diagnostics import database_error_kind, redacted_connection_error
+from .collection import CATALOG, collection, reward_match, CollectionError
 
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
@@ -193,6 +194,7 @@ def history(db, user_id):
 
 
 def record_match(db, match_id, ai, winner, elapsed, timestamp, players):
+    rewards = {}
     insert = "INSERT" if db.postgres else "INSERT IGNORE"
     conflict = " ON CONFLICT (id) DO NOTHING" if db.postgres else ""
     with db.transaction() as tx:
@@ -203,6 +205,12 @@ def record_match(db, match_id, ai, winner, elapsed, timestamp, players):
             for slot, (account, name) in enumerate(players):
                 tx.execute("INSERT INTO game_match_players (match_id,slot,account_id,player_name) VALUES (%s,%s,%s,%s)",
                            (match_id, slot, account, name))
+            # Stable lock order prevents deadlocks if the same accounts finish two rooms together.
+            ids = [p[0] for p in players if p[0]]
+            for slot, (account, _) in sorted(enumerate(players), key=lambda p: p[1][0] or ''):
+                if account and ids.count(account) == 1:
+                    rewards[account] = reward_match(tx, account, match_id, slot == winner, ai, elapsed)
+    return rewards
 
 
 def list_friends(db, user_id):
@@ -330,6 +338,8 @@ async def accounts_api(request: Request, operation: str):
         return result
 
     try:
+        if operation == 'commanders/catalog' and request.method == 'GET':
+            return respond(dict(catalog=CATALOG))
         if operation == "account" and request.method == "GET":
             if db.configured:
                 await run_in_threadpool(db.initialize)
@@ -354,13 +364,22 @@ async def accounts_api(request: Request, operation: str):
             response = respond(result)
             response.set_cookie(COOKIE, new_token, max_age=SESSION_SECONDS, secure=secure, httponly=True, samesite="lax")
             return response
-        allowed = (operation in ("history", "friends/search") and request.method == "GET"
+        allowed = (operation in ('commanders', 'commanders/unlock', 'commanders/select')
+                   or operation in ("history", "friends/search") and request.method == "GET"
                    or operation == "friends" or operation in ("profile", "tutorial") and request.method == "POST")
         if not allowed:
             raise AccountError(404, "找不到這個功能。")
         user = await run_in_threadpool(identify, db, token)
         if not user:
             raise AccountError(401, "請先登入使用這個功能。")
+        if operation == 'commanders' and request.method == 'GET':
+            return respond(await run_in_threadpool(collection, db, user['id']))
+        if operation in ('commanders/unlock', 'commanders/select') and request.method == 'POST':
+            rate_limit(request)
+            data = await body(request, 4096)
+            return respond(await run_in_threadpool(collection, db, user['id'], operation.split('/')[-1], data.get('character')))
+        if operation.startswith('commanders'):
+            raise AccountError(405, '請使用正確的隊伍操作方式。')
         if operation == "history":
             return respond(await run_in_threadpool(history, db, user["id"]))
         if operation == "friends/search":
@@ -379,7 +398,7 @@ async def accounts_api(request: Request, operation: str):
         if "user" in result:
             rooms.update_profile(result["user"])
         return respond(result)
-    except AccountError as exc:
+    except (AccountError, CollectionError) as exc:
         return respond(dict(error=str(exc)), exc.status)
     except Exception as exc:
         # Only diagnostic type/code, never connection strings, SQL values or credentials.

@@ -3,6 +3,7 @@ from itertools import count
 from math import ceil, floor, hypot
 
 from .world import BUILDING, UNIT, find_path, idx, inside, make_unit, neighbors, passable, search_path, update_vision, xy
+from .commanders import deploy, cast, speed_factor, attack_factor, incoming_factor, has_aura, tick_support, ai_general
 
 _building_ids = count(1)
 
@@ -96,6 +97,10 @@ def command(g, owner, msg):
     owned = [unit for unit in g["units"] if unit["owner"] == owner]
     selected = [unit for unit in owned if unit["id"] in ids]
     action = msg.get("action")
+    if action == 'deployGeneral':
+        return deploy(g, owner)
+    if action == 'generalSkill':
+        return cast(g, owner, msg)
     if action in ("stop", "stance"):
         for unit in selected:
             if action == "stop":
@@ -212,6 +217,8 @@ def build(g, owner, msg, index, tile, owned, selected):
 
 
 def train(player, building, kind):
+    if kind == 'general':
+        return '將軍只能由指揮面板部署，每方限一位。'
     if not isinstance(kind, str) or kind not in UNIT:
         return
     if building["underConstruction"]:
@@ -269,7 +276,7 @@ def advance(g, unit, dt):
                 work(g, unit, kind, order["tile"], path)
         else:
             unit["path"] = []
-    budget = UNIT[unit["type"]]["speed"] * dt
+    budget = UNIT[unit["type"]]["speed"] * speed_factor(g, unit) * dt
     path = unit["path"]
     while budget > 0 and path and passable(g, path[0]):
         x, y = center(path[0])
@@ -337,12 +344,12 @@ def perform_work(g, unit, order, dt):
                       for b in (g["tiles"][i]["building"] for i in [index, *neighbors(index)]))
         gatherers = sum(u["owner"] == owner and (u["order"] or {}).get("kind") == "gather"
                         and u["order"]["tile"] == index for u in g["units"])
-        amount = min(tile["amount"], .78 * (1.55 if station else 1) * dt / (1 + max(0, gatherers - 1) * .45))
+        amount = min(tile["amount"], .78 * (1.55 if station else 1) * (1.2 if has_aura(g, unit, 'engineer') else 1) * dt / (1 + max(0, gatherers - 1) * .45))
         tile["amount"] -= amount
         unit["workResource"] = tile["resource"]
         income(g, owner, tile["resource"], amount, x, y)
     else:
-        building["progress"] += dt
+        building["progress"] += dt * (1.2 if has_aura(g, unit, 'engineer') else 1)
         if building["progress"] >= building["buildTime"]:
             building.update(underConstruction=False, hp=building["maxHp"])
             stop(unit)
@@ -383,9 +390,11 @@ def resume(g, unit):
 
 
 def damage(g, unit, amount, direction):
-    unit["hp"] -= amount
+    unit["hp"] -= amount * incoming_factor(g, unit)
     unit["hit"] = g["elapsed"]
     if unit["hp"] <= 0:
+        if unit['type'] == 'general':
+            g['players'][unit['owner']]['generalReadyAt'] = g['elapsed'] + 40
         effect = {key: unit[key] for key in ("owner", "type", "x", "y")}
         g["effects"].append(dict(effect, kind="defeat", facing=direction, at=g["elapsed"]))
         g["units"].remove(unit)
@@ -395,6 +404,8 @@ def damage(g, unit, amount, direction):
 
 
 def combat(g, unit, definition):
+    if unit['type'] == 'archer' and has_aura(g, unit, 'observer'):
+        definition = dict(definition, range=definition['range'] + .5)
     owner = unit["owner"]
     order = unit["order"] or {}
     seen = g["visible"][owner]
@@ -457,7 +468,7 @@ def combat(g, unit, definition):
                              tx=end[0], ty=end[1], at=g["elapsed"]))
     if target_tile:
         bonus = 1.35 if target["type"] == "tower" and unit["type"] == "siege" else 1
-        target["hp"] -= definition["buildingDamage"] * bonus
+        target["hp"] -= definition["buildingDamage"] * bonus * attack_factor(g, unit)
         if target["hp"] <= 0:
             target_tile["building"] = None
             for actor in g["units"]:
@@ -469,7 +480,7 @@ def combat(g, unit, definition):
         amount *= {("pike", "siege"): 1.9, ("sword", "archer"): 1.25}.get((unit["type"], target["type"]), 1)
         if target["type"] == "siege" and unit["type"] != "siege":
             amount *= 1.2
-        damage(g, target, amount, -direction if direction else None)
+        damage(g, target, amount * attack_factor(g, unit), -direction if direction else None)
 
 
 def spawn(g, tile, kind):
@@ -537,7 +548,7 @@ def cleanup(g):
     for owner, player in enumerate(g["players"]):
         headquarters = base(g, owner)
         lost = (not headquarters or headquarters["hp"] <= 0) if player["hasPlacedBase"] else not any(
-            u["owner"] == owner for u in g["units"])
+            u["owner"] == owner and u['type'] != 'general' for u in g["units"])
         if lost:
             defeated.append(owner)
     if defeated:
@@ -625,7 +636,8 @@ def tick(g, dt=.1):
         return
     g["elapsed"] += dt
     g["tick"] += 1
-    g["effects"] = [e for e in g["effects"] if g["elapsed"] - e["at"] < (1.2 if e["kind"] == "income" else .8)]
+    g["effects"] = [e for e in g["effects"] if g["elapsed"] - e["at"] < (1.2 if e["kind"] == "income" else 1.5 if e['kind'] == 'skill' else .8)]
+    tick_support(g, dt)
     for unit in g["units"]:
         advance(g, unit, dt)
     update_vision(g)
@@ -650,3 +662,4 @@ def tick(g, dt=.1):
         if g["aiThink"] > 1.25:
             g["aiThink"] = 0
             ai_play(g)
+            ai_general(g)

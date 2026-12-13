@@ -9,7 +9,7 @@ from threading import BoundedSemaphore, Lock
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLES = re.compile(r"(?<![\w.])game_(accounts|sessions|matches|match_players|profiles|friendships)\b")
+TABLES = re.compile(r"(?<![\w.])game_(accounts|sessions|matches|match_players|profiles|friendships|collections|collection_rewards)\b")
 
 
 class Transaction:

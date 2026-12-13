@@ -1,4 +1,16 @@
 CREATE SCHEMA IF NOT EXISTS windward;
+CREATE TABLE IF NOT EXISTS windward.game_collections (
+  account_id VARCHAR(36) PRIMARY KEY,
+  medals INTEGER NOT NULL CHECK (medals >= 0),
+  selected VARCHAR(24) NOT NULL,
+  owned TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS windward.game_collection_rewards (
+  match_id VARCHAR(36) NOT NULL,
+  account_id VARCHAR(36) NOT NULL,
+  medals INTEGER NOT NULL,
+  PRIMARY KEY (match_id, account_id)
+);
 REVOKE ALL ON SCHEMA windward FROM PUBLIC;
 
 CREATE TABLE IF NOT EXISTS windward.game_friendships (

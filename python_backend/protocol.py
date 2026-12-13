@@ -17,6 +17,7 @@ from .world import start_game, update_vision
 from .settings import DEFAULT_SETTINGS
 from .snapshots import serialize
 from .identity import avatar, safe_name
+from .collection import ROSTER, collection
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,8 @@ class Client:
     account: dict | None = None
     session: str | None = None
     last_invite: float = -float("inf")
+    owned: list = field(default_factory=lambda: ['captain'])
+    selected_general: str = 'captain'
 
     @property
     def account_id(self):
@@ -179,6 +182,9 @@ class Rooms:
                 client.send(dict(type="error", text="房間已滿，請建立新房間。"))
                 return
             previous = room.clients[owner]
+            if not token and client.account_id and client.account_id in room.account_ids:
+                client.send(dict(type='error', text='同一帳號不能同時佔用雙方座位。'))
+                return
             if previous:
                 previous.close()
         else:
@@ -192,6 +198,12 @@ class Rooms:
         name = safe_name(account.get("name") or message.get("name") or profile.get("name"))
         image = avatar(account.get("avatar") or message.get("avatar") or profile.get("avatar"))
         room.profiles[owner] = dict(name=name, avatar=image, guest=room.account_ids[owner] is None)
+        if room.game is None:
+            character = message.get('character', client.selected_general)
+            loan = room.ai and client.account_id is None
+            if not isinstance(character, str) or character not in ROSTER or (not loan and character not in client.owned):
+                character = 'captain'
+            room.profiles[owner]['character'] = character
         client.room, client.seat = room, owner
         client.tile_deltas = message.get("tileDeltas") is True
         count = 2 if room.ai else sum(member is not None for member in room.clients)
@@ -204,6 +216,8 @@ class Rooms:
                 room.ready_at = monotonic() + self.settings.countdown_seconds
                 room.game = start_game(secrets.randbits(32), [member["name"] for member in members])
                 room.game.update(roomId=room.code, ai=room.ai, tutorial=room.tutorial)
+                for p, member in enumerate(members):
+                    room.game['players'][p]['character'] = member.get('character', 'guardian' if room.ai and p == 1 else 'captain')
                 log(room.game, "戰區同步完成：先選址建造主基地，基地失守或建城前失去所有村民即戰敗。")
             room.game["players"][owner]["name"] = name
             room.broadcast(dict(type="match", members=members, startsInMs=max(0, round((room.ready_at - monotonic()) * 1000))))
@@ -297,7 +311,7 @@ class Rooms:
             for match_id, (room, recorded_at, players) in list(self.pending_results.items()):
                 game = room.game
                 try:
-                    await run_in_threadpool(record_match, self.database, match_id, room.ai, game["winner"],
+                    rewards = await run_in_threadpool(record_match, self.database, match_id, room.ai, game["winner"],
                                             game["elapsed"], recorded_at, players)
                 except Exception:
                     logger.warning("Match history save deferred for %s", match_id)
@@ -305,7 +319,10 @@ class Rooms:
                 else:
                     del self.pending_results[match_id]
                     game["historySaved"] = True
-                    room.broadcast(dict(type="historySaved"))
+                    game['medalsEarned'] = [rewards.get(account, 0) for account in room.account_ids]
+                    for p, peer in enumerate(room.clients):
+                        if peer:
+                            peer.send(dict(type='historySaved', medalsEarned=game['medalsEarned'][p]))
             if self.pending_results:
                 await asyncio.sleep(5)
                 self.results_ready.set()
@@ -341,6 +358,13 @@ class Rooms:
             elif message.get("type") == "friendInvite":
                 await self.invite(client, message.get("accountId"))
             elif client.room is None:
+                if client.account_id and message.get('type') in ('practice', 'create', 'join'):
+                    try:
+                        roster = await run_in_threadpool(collection, self.database, client.account_id)
+                    except Exception:
+                        client.send(dict(type='error', text='暫時無法讀取隊伍，請稍後重試。'))
+                        continue
+                    client.owned, client.selected_general = roster['owned'], roster['selected']
                 self.join(client, message)
             elif (message.get("type") == "command" and client.room.game
                   and client.room.clients[client.seat] is client and client.room.can_play(monotonic())):

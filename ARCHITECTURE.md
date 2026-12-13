@@ -1,5 +1,7 @@
 # 風起群島：從玩家操作看懂程式
 
+2026-12-13 新增角色系統：`collection.py` 管解鎖與軍功，`commanders.py` 管地圖上的技能與支援，`assets/commanders-ui.js` 管編隊頁。前端樣式及操作已從 `index.html` 拆到 `assets/base.css`、`assets/game.js`，本輪介面另在 `assets/command-center.css`。完整流程見 [COMMANDERS.md](COMMANDERS.md)。以下舊架構段落描述移植時狀態，歷史測試數與發布狀態不代表本輪驗證。
+
 先記住三個角色：**瀏覽器負責顯示和操作、Python 伺服器決定遊戲結果、資料庫保存帳號與戰績。**
 
 ## 整體架構
