@@ -35,7 +35,7 @@
 
 `GET /api/commanders` 讀取隊伍；`POST /api/commanders/unlock`、`POST /api/commanders/select` 接受 `{ "character": "scout" }`。永久操作需要登入及相同來源。WebSocket 的 `deployGeneral`、`generalSkill` 指令由伺服器檢查，瀏覽器改按鈕或軍功數字無法取得未解鎖角色或跳過冷卻。
 
-資料庫新增 `game_collections` 與 `game_collection_rewards` 兩表。PostgreSQL 放在既有 `windward` schema；MySQL 放在既有遊戲資料庫。沿用初始化流程建立新表，沒有刪除或改寫既有帳號／戰績。現有正式資料庫尚未執行此輪驗證。
+資料庫新增 `game_collections` 與 `game_collection_rewards` 兩表。PostgreSQL 放在既有 `windward` schema；MySQL 放在既有遊戲資料庫。沿用初始化流程建立新表，沒有刪除或改寫既有帳號／戰績。正式資料庫已通過新版資料表初始化與連線驗收；永久解鎖交易另由 PostgreSQL 整合測試驗證。
 
 ## 驗證
 
