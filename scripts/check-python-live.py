@@ -81,7 +81,7 @@ async def main(base):
             assert len((await packet(resumed, 'state'))['tiles']) == 1600
         print('Two-player WebSocket, fog, building completion, deltas and seat reconnect: OK', flush=True)
     async with connect(url, origin=base) as solo:
-        await solo.send(json.dumps(dict(type='practice', name='Deployment tutorial', character='scout', tutorial=True)))
+        await solo.send(json.dumps(dict(type='practice', name='Deployment tutorial', character='scout', tutorial=True, tileDeltas=True)))
         await packet(solo, 'joined')
         state = await packet(solo, 'state')
         assert state['tutorial'] is True and state['general']['character'] == 'scout'
@@ -105,7 +105,7 @@ async def main(base):
             while True:
                 state = await packet(solo, 'state')
                 if state['general']['skillReadyIn'] > 0:
-                    assert state['visionZones'] and any(t.get('visible') and t['x'] == 15 and t['y'] == 6 for t in state.get('tileChanges',[]))
+                    assert state['visionZones'] and any(t.get('visible') and t['x'] == 15 and t['y'] == 6 for t in state.get('tileChanges',state.get('tiles',[])))
                     break
         await solo.send(json.dumps(dict(type='command', command=dict(action='generalSkill', x=15, y=6))))
         assert '冷卻' in (await packet(solo, 'notice'))['text']

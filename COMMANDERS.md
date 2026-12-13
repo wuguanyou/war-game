@@ -1,6 +1,6 @@
 # 將軍、解鎖與戰場操作
 
-2026-12-13 本機實作版。使用 `python -m python_backend` 啟動，再開啟 `http://localhost:8080`。正式服務使用相同 Python 後端與雲端帳號資料庫。
+正式站已更新：https://pixel-frontier-rts.onrender.com/ 。雲端驗收見 [發布紀錄](DEPLOYMENT-2026-12-14.md)。本機使用 `python -m python_backend` 啟動，再開啟 `http://localhost:8080`。
 
 ## 玩家流程
 
