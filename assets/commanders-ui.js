@@ -29,7 +29,7 @@ window.CommanderUI = (() => {
       </dialog>`);
     document.querySelector('#game .layout').insertAdjacentHTML('beforeend', `
       <section id="generalHud" class="general-hud" aria-label="將軍指揮" hidden>
-        <button id="focusGeneral" class="general-face" type="button" title="選取並定位將軍（H）"><img id="generalHudArt" alt=""></button>
+        <button id="focusGeneral" class="general-face" type="button" aria-label="選取並定位將軍（H）" aria-keyshortcuts="H" title="選取並定位將軍（H）"><span id="generalHudArt"></span></button>
         <div class="general-hud-info"><strong id="generalHudName"></strong><span id="generalHudStatus"></span><progress id="generalHealth" max="520" value="520" aria-label="將軍生命"></progress></div>
         <button id="deployGeneral" type="button">部署將軍</button><button id="castGeneralSkill" type="button"><span id="generalSkillLabel"></span><small id="generalSkillCooldown"></small></button>
         <p id="generalTargetHint" hidden>點地圖指定技能範圍 · Esc／右鍵取消</p>
@@ -51,7 +51,7 @@ window.CommanderUI = (() => {
       const c = catalog.find(c => c.id === viewed) || current(); if (!c) return;
       const owned = collection?.owned.includes(c.id), active = c.id === selected();
       $('medalBalance').textContent = collection ? `◇ ${collection.medals} 軍功` : '訪客試用';
-      $('commanderCards').innerHTML = catalog.map((item, i) => `<button type="button" data-character="${item.id}" aria-pressed="${item.id === c.id}" style="--card-accent:${item.color}"><span class="card-number">0${i + 1}</span><img src="${item.art}" alt=""><span class="card-name">${item.name}<small>${collection?.owned.includes(item.id) ? item.id === selected() ? '出戰中' : '已加入' : collection ? item.cost + ' 軍功解鎖' : '單人試用'}</small></span></button>`).join('');
+      $('commanderCards').innerHTML = catalog.map((item, i) => `<button type="button" data-character="${item.id}" aria-pressed="${item.id === c.id}" style="--card-accent:${item.color}"><span class="card-number">0${i + 1}</span><span class="card-portrait">${CommanderPortraits.markup(item.id)}</span><span class="card-name">${item.name}<small>${collection?.owned.includes(item.id) ? item.id === selected() ? '出戰中' : '已加入' : collection ? item.cost + ' 軍功解鎖' : '單人試用'}</small></span></button>`).join('');
       $('rosterArt').src = c.art; $('rosterArt').alt = c.name + '全身立繪';
       $('rosterIdentity').textContent = c.title;
       $('rosterRole').textContent = c.role; $('rosterName').textContent = c.name;
@@ -114,7 +114,7 @@ window.CommanderUI = (() => {
       const c = catalog.find(c => c.id === info.character); if (!c) return;
       if (!$('resultGeneralArt').src.endsWith(c.art)) $('resultGeneralArt').src = c.art;
       const unit = state.units.find(u => u.id === info.unitId), ready = info.readyIn <= 0;
-      if (!$('generalHudArt').src.endsWith(c.art)) $('generalHudArt').src = c.art;
+      CommanderPortraits.render($('generalHudArt'), c.id);
       $('generalHudName').textContent = c.name + ' · ' + c.role;
       $('generalHudStatus').textContent = unit ? `${Math.ceil(unit.hp)} / ${unit.maxHp} · 支援半徑 4 格` : ready ? '基地完工後可部署' : `休整 ${Math.ceil(info.readyIn)} 秒`;
       $('generalHealth').max = unit?.maxHp || 520; $('generalHealth').value = unit?.hp || 0;
@@ -134,8 +134,7 @@ window.CommanderUI = (() => {
       ctx.fillStyle = '#102538'; ctx.beginPath(); ctx.arc(0,-10,15,0,Math.PI*2); ctx.fill();
       ctx.save();ctx.beginPath();ctx.arc(0,-10,13,0,Math.PI*2);ctx.clip();
       if(img?.complete && img.naturalWidth) {
-        const crop = unit.character === 'guardian' ? [.29,.18,.42,.30] : [.25,.04,.5,.34];
-        ctx.drawImage(img,img.width*crop[0],img.height*crop[1],img.width*crop[2],img.height*crop[3],-18,-26,36,38);
+        ctx.drawImage(img,...CommanderPortraits.source(unit.character,img),-14,-24,28,28);
       }
       ctx.restore();ctx.strokeStyle = unit.owner === bridge.slot() ? c?.color || '#9ccfff' : '#ff8777';ctx.lineWidth = picked ? 3 : 2;ctx.beginPath();ctx.arc(0,-10,14,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle = '#fff3ce';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('將',0,11);

@@ -39,6 +39,7 @@ function browser(fetcher, transport) {
     }
     send(raw){this.sent.push(JSON.parse(raw));super.send(raw);}
   };
+  w.eval(fs.readFileSync(path.join(ROOT,'assets/portraits.js'),'utf8'));
   w.eval(fs.readFileSync(path.join(ROOT,'assets/commanders-ui.js'),'utf8'));
   w.eval(fs.readFileSync(path.join(ROOT,'assets/game.js'),'utf8'));
   return {w,doc:w.document,errors,sockets,close(){for(const s of sockets){s.onclose=s.onmessage=s.onerror=null;s.close();}w.close();}};
@@ -83,6 +84,13 @@ test('signed-in collection: unlock, select, artwork, avatar and failed save feed
     await until(()=>ui.doc.getElementById('commanderFeedback').textContent.includes('無法保存'),'save rejection');
     assert.equal(state.selected,'scout');
     assert.equal(ui.doc.querySelectorAll('.portrait-avatar').length,6);
+    for(const card of ui.doc.querySelectorAll('#commanderCards button')){
+      const portrait=card.querySelector('svg'),choice=ui.doc.querySelector(`.portrait-avatar[data-portrait="${card.dataset.character}"] svg`);
+      assert.equal(portrait.getAttribute('viewBox'),choice.getAttribute('viewBox'),'cards and account portraits share framing');
+      const [x,y,width,height]=portrait.getAttribute('viewBox').split(' ').map(Number),image=portrait.querySelector('image');
+      assert.equal(width,height,'portrait framing must not stretch faces');
+      assert.ok(x>=0&&y>=0&&x+width<=Number(image.getAttribute('width'))&&y+height<=Number(image.getAttribute('height')));
+    }
     assert.deepEqual(ui.errors,[]);
   } finally {ui.close();}
 });
@@ -106,17 +114,40 @@ test('guest practice: selected character, base, deploy, target skill, cooldown a
     try{await until(()=>latest()?.elapsed>0,'battle countdown',8000);}
     catch(error){throw new Error(error.message+' '+JSON.stringify({sent:socket.sent,packets:socket.packets.map(p=>({type:p.type,text:p.text,elapsed:p.elapsed})),errors:ui.errors,bridge:transport.debug()}));}
     assert.equal(latest().general.character,'scout');
+    const key=(value,extra={})=>ui.doc.getElementById('map').dispatchEvent(new ui.w.KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true,...extra}));
+    key('e');assert.equal(ui.doc.getElementById('contextName').textContent,'村民');
+    assert.equal(ui.doc.getElementById('idleCount').textContent,'閒置 4');
+    key('1',{ctrlKey:true});
+    assert.equal(ui.doc.querySelector('#controlGroups button small').textContent,'1 人');
+    ui.doc.getElementById('clearSelection').click();
+    const input=ui.doc.getElementById('nameInput');input.focus();
+    input.dispatchEvent(new ui.w.KeyboardEvent('keydown',{key:'e',bubbles:true}));
+    assert.equal(ui.doc.getElementById('commandDock').hidden,true,'typing must not select units');
+    key('e',{isComposing:true});
+    assert.equal(ui.doc.getElementById('commandDock').hidden,true,'IME input must not issue shortcuts');
+    key('1');assert.equal(ui.doc.getElementById('contextName').textContent,'村民');
+    key('E',{shiftKey:true});assert.equal(ui.doc.getElementById('contextName').textContent,'部隊 ×4');
+    ui.doc.getElementById('saveControlGroup').click();ui.doc.querySelectorAll('#controlGroups button')[2].click();
+    assert.equal(ui.doc.querySelectorAll('#controlGroups button small')[2].textContent,'4 人','touch group save');
     socket.send(JSON.stringify({type:'command',command:{action:'build',building:'base',x:6,y:6,auto:true}}));
     await until(()=>!ui.doc.getElementById('deployGeneral').disabled,'base finished',14000);
+    key('Home');assert.equal(ui.doc.getElementById('contextName').textContent,'主基地');
+    key('r');assert.equal(ui.doc.getElementById('recruitMenu').open,true);
+    key('Escape');assert.equal(ui.doc.getElementById('recruitMenu').open,false);
     ui.doc.getElementById('deployGeneral').click();
     await until(()=>latest()?.general.unitId,'general deployed');
     const leader=latest().units.find(u=>u.id===latest().general.unitId);
     assert.equal(leader.character,'scout');
+    key('F2');assert.equal(ui.doc.getElementById('contextName').textContent,'將軍');
+    key('2',{ctrlKey:true});key('1');assert.equal(ui.doc.getElementById('contextName').textContent,'村民');
+    key('2');assert.equal(ui.doc.getElementById('contextName').textContent,'將軍');
+    assert.equal(ui.doc.querySelector('#generalHudArt svg').getAttribute('viewBox'),ui.doc.querySelector('.portrait-avatar[data-portrait="scout"] svg').getAttribute('viewBox'));
     ui.doc.getElementById('focusGeneral').click();
     ui.doc.getElementById('castGeneralSkill').click();
     assert.equal(ui.doc.getElementById('generalTargetHint').hidden,false);
     ui.doc.activeElement.dispatchEvent(new ui.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
     assert.equal(ui.doc.getElementById('generalTargetHint').hidden,true);
+    key('q');key('e');assert.equal(ui.doc.getElementById('generalTargetHint').hidden,true,'quick selection cancels skill targeting');
     ui.doc.activeElement.dispatchEvent(new ui.w.KeyboardEvent('keydown',{key:'q',bubbles:true}));
     assert.equal(ui.doc.getElementById('generalTargetHint').hidden,false);
     const map=ui.doc.getElementById('map');

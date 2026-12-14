@@ -1,0 +1,121 @@
+/* Shared, opaque button surfaces keep labels readable over illustrated scenes. */
+:root {
+  --button-bg:#23465e; --button-hover:#315d76; --button-text:#fff5df;
+  --button-edge:#91a8b6; --button-active:#e8c78a; --button-ink:#182e40;
+}
+body :is(.control,.game-button,.fantasy-button,.guide-card button,.result-card button,
+  .history-card button,.friend-actions button,.friend-invite button,.quick-panel button,
+  .map-tools button,.menu>summary,.feed>summary,.quick-commands>summary) {
+  color:var(--button-text); background:var(--button-bg); border:1px solid var(--button-edge);
+  min-height:44px; border-radius:6px; text-shadow:none; font-weight:650;
+}
+body :is(.control,.game-button,.fantasy-button,.guide-card button,.result-card button,
+  .history-card button,.friend-actions button,.friend-invite button,.quick-panel button,
+  .map-tools button,.menu>summary,.feed>summary,.quick-commands>summary):hover:not(:disabled) {
+  background:var(--button-hover); color:var(--button-text); border-color:#e8c78a;
+}
+body :is(.game-button,.control,.quick-panel button,.general-hud>button)[aria-pressed=true],
+body .game-button.active,body .menu[open]>summary,body .feed[open]>summary,
+body .quick-commands[open]>summary {
+  background:var(--button-active); color:var(--button-ink); border-color:#fbe1af;
+  box-shadow:inset 0 0 0 1px #182e40; text-shadow:none;
+}
+body button:active:not(:disabled) { filter:brightness(.92); }
+body :is(button,summary,a,[tabindex]):focus-visible {
+  outline:3px solid #f3cb79; outline-offset:3px; box-shadow:0 0 0 6px #102b43;
+}
+body button:disabled {
+  opacity:1!important; color:#c7d2db!important; background:#344654!important;
+  border-color:#778792!important; text-shadow:none; cursor:not-allowed; filter:none;
+}
+body button:disabled :is(small,em,span) { color:inherit!important; opacity:1; }
+body .game-button em { color:#d2e1ec; font-size:11px; }
+body .game-button[aria-pressed=true] em,body .game-button.active em { color:#294055; }
+body .map-tools button { min-width:44px; }
+body .lobby-top .control { background:#23465e; border-color:#91a8b6; color:#fff5df; text-shadow:none; }
+body .lobby-top .control:hover { background:#315d76; color:#fff5df; }
+body .lobby-modes .menu-choice,body .lobby-modes details {
+  background:#183c56!important; color:#fff5df; border-color:#9eafba; text-shadow:none;
+}
+body .lobby-modes .menu-choice small { color:#d6e4ed; font-size:10px; }
+body .lobby-modes .menu-choice:hover:not(:disabled) { background:#315d76!important; color:#fff5df; filter:none; }
+body .lobby-modes #createRoom,body #recruitMenu>summary,body #titleStart {
+  background:#e8c78a!important; color:#182e40; border-color:#fff0d2; text-shadow:none;
+}
+body .lobby-modes #createRoom small { color:#294055; }
+body .lobby-modes #createRoom .mode-icon { color:#182e40; stroke:currentColor; }
+body .lobby-modes #createRoom:hover:not(:disabled),body #titleStart:hover:not(:disabled) {
+  background:#f7dca7!important; color:#182e40;
+}
+body .lobby-modes button:disabled,body .lobby-modes #createRoom:disabled,body #titleStart:disabled {
+  background:#344654!important; color:#c7d2db!important;
+}
+body #titleStart small { color:#294055; }
+body #titleStart:focus-visible { outline:3px solid #f3cb79; outline-offset:3px; box-shadow:0 0 0 6px #102b43; color:#182e40; }
+body .lobby-modes details summary { color:#fff5df; text-shadow:none; }
+body .lobby-modes details[open] summary { color:#182e40; background:#e8c78a!important; }
+body .entry-page .account-tabs button,body .account-drawer .account-tabs button {
+  color:#294558; background:#e5ebec; border:1px solid #a7b8bf; border-radius:5px; min-height:44px;
+}
+body .entry-page .account-tabs button[aria-selected=true],body .account-drawer .account-tabs button[aria-selected=true],
+body .friend-tabs button[aria-selected=true],body .profile-tabs button[aria-selected=true] {
+  color:#fff5df; background:#23465e; border-color:#91a8b6;
+}
+body .entry-page :is(.entry-link,.account-footer button),body .account-drawer .entry-link {
+  color:#23465e; background:#f8f5ec; border:1px solid #9faeb5; border-radius:5px;
+  min-height:44px; padding:8px 12px; text-shadow:none;
+}
+body :is(.drawer-close,.profile-head button,.roster-head>button) {
+  width:44px; height:44px; min-height:44px; display:grid; place-items:center;
+  border:1px solid #8da5b3; border-radius:50%; color:#fff5df; background:#23465e; text-shadow:none;
+}
+body .general-hud>button:not(.general-face) {
+  min-height:44px; background:#23465e; color:#fff5df; border-color:#91a8b6; text-shadow:none;
+}
+body .general-hud>button[aria-pressed=true] { background:#e8c78a; color:#182e40; }
+body .general-hud>button small { color:inherit; opacity:1; }
+body .roster-dossier .fantasy-button { background:#23465e; color:#fff5df; }
+
+/* Square face windows are deliberately independent of full-body stage artwork. */
+svg.commander-portrait { display:block; width:100%; height:100%; overflow:hidden; flex:none; }
+#generalHudArt { display:block; width:100%; height:100%; }
+body .general-face { padding:0; background:#e4e8e8; min-height:44px; }
+body .commander-avatar:has(.commander-portrait),body .portrait-avatar { background:#e4e8e8; }
+body .commander-cards button {
+  display:grid; grid-template-rows:minmax(0,1fr) auto; padding:0; background:#dbe5e7; border-color:#829baa;
+}
+.commander-cards .card-portrait { display:block; width:100%; min-height:0; overflow:hidden; }
+body .commander-cards .card-number { z-index:1; color:#fff5df; background:#23465e; }
+body .commander-cards .card-name {
+  position:static; display:block; width:100%; padding:6px 8px; background:#23465e;
+  color:#fff5df; font-weight:700; font-size:13px; line-height:1.5;
+}
+body .commander-cards .card-name small { color:#d6e4ed; font-size:10px; }
+body .commander-cards button[aria-pressed=true] { border:2px solid #23465e; box-shadow:0 0 0 2px #b88939; }
+body .commander-cards button[aria-pressed=true] .card-name { background:#e8c78a; color:#182e40; }
+body .commander-cards button[aria-pressed=true] .card-name small { color:#294055; }
+body .avatar-choices .portrait-avatar::after { background:#23465e; color:#fff5df; font-size:10px; }
+
+/* Compact commands stay out of the play area until expanded, including on touch screens. */
+.quick-commands { position:absolute; z-index:6; top:66px; right:14px; width:202px; }
+.quick-commands>summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; font-size:12px; }
+.quick-commands>summary::after { content:'⌄'; }
+.quick-commands[open]>summary::after { content:'⌃'; }
+#idleCount { font-size:11px; font-variant-numeric:tabular-nums; }
+.quick-panel { position:absolute; top:calc(100% + 6px); right:0; width:300px; max-width:calc(100vw - 24px); max-height:52dvh; overflow:auto; padding:12px; background:#142e43; border:1px solid #91a8b6; border-radius:8px; box-shadow:0 8px 24px #071b3599; color:#d6e4ed; }
+.quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.quick-panel button { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:9px; font-size:12px; }
+kbd { font:10px "Cascadia Mono",Consolas,monospace; border:1px solid currentColor; border-radius:3px; padding:2px 4px; }
+.control-groups { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:10px; }
+.quick-panel .control-groups button { display:flex; flex-direction:column; gap:2px; justify-content:center; padding:5px 2px; }
+.control-groups small { font-size:10px; color:inherit; }
+.quick-panel p { margin:10px 0 0; font-size:11px; line-height:1.8; }
+@media(max-width:700px) {
+  .quick-commands { top:8px; right:auto; left:8px; width:160px; }
+  .quick-panel { right:auto; left:0; }
+  body .commander-cards { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,126px); gap:8px; }
+  body .roster-layout { grid-template-rows:260px minmax(280px,1fr); }
+  body .commander-cards .card-name { padding:5px 6px; font-size:12px; }
+  body .general-face { height:49px; }
+}
+@media(prefers-reduced-motion:reduce) { body button { transition:none; } }
