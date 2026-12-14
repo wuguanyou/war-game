@@ -6,6 +6,7 @@
   <title>風起群島｜像素即時策略</title>
   <link rel="stylesheet" href="assets/base.css">
   <link rel="stylesheet" href="assets/command-center.css">
+  <link rel="stylesheet" href="assets/interaction.css">
 </head>
 <body>
   <div class="app" id="game" hidden inert>
@@ -48,6 +49,21 @@
         <button id="zoomIn" aria-label="放大地圖" title="放大地圖">+</button>
       </div>
       <div class="command-hint" id="commandHint" role="status" hidden></div>
+      <details id="quickCommands" class="quick-commands">
+        <summary>快捷指揮 <span id="idleCount">閒置 0</span></summary>
+        <div class="quick-panel">
+          <div class="quick-grid">
+            <button id="selectIdle" type="button" aria-keyshortcuts="E" title="E 輪選閒置村民；Shift+E 選取所有閒置村民">閒置村民 <kbd>E</kbd></button>
+            <button id="selectArmy" type="button" aria-keyshortcuts="F2" title="選取所有戰鬥部隊，包含將軍（最多 60 人）">戰鬥部隊 <kbd>F2</kbd></button>
+            <button id="focusBase" type="button" aria-keyshortcuts="Home" title="選取並定位主基地">主基地 <kbd>Home</kbd></button>
+            <button id="quickRecruit" type="button" aria-keyshortcuts="R" title="開啟所選建築或主基地的招募">招募面板 <kbd>R</kbd></button>
+            <button id="centerSelection" type="button" aria-keyshortcuts="C" title="將鏡頭移到目前選取的單位或建築">定位選取 <kbd>C</kbd></button>
+            <button id="saveControlGroup" type="button" aria-pressed="false" title="按下後點 1–5 記錄目前部隊；也可按 Ctrl+1–5">記錄編隊</button>
+          </div>
+          <div id="controlGroups" class="control-groups" role="group" aria-label="部隊編隊"></div>
+          <p>1–5 選編隊 · 連按兩次定位<br>Ctrl+1–5 記錄 · Shift+E 選所有閒置村民</p>
+        </div>
+      </details>
       <div class="building-tip" id="buildingTip" aria-hidden="true" hidden><strong id="buildingTipTitle"></strong><span id="buildingTipDetails"></span></div>
       <div class="dock">
         <aside class="side" id="commandDock" aria-label="指揮與情報" hidden>
@@ -236,6 +252,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
 
+  <script src="assets/portraits.js"></script>
   <script src="assets/commanders-ui.js"></script>
   <script src="assets/game.js"></script>
 </body>

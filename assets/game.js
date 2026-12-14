@@ -27,6 +27,8 @@
     const RES={wood:'木材',stone:'石材',gold:'黃金',food:'糧食'};
     let ws=null,state=null,slot=0,room='',selected=new Set(),selectedTile=null,attackMode=false,pendingBuild=null,toastTimer=null,lastLogKey='',camera={x:SIZE/2,y:SIZE/2,zoom:1},dpr=1,viewW=0,viewH=0,lastFrame=0,keys=new Set(),drag=null,roomAi=false,reconnectTimer=null,reconnectDelay=1000,resumeAttempt=false,lobbyBusy=false,lastLobbyAction=null;
     let commanderUI=null,generalTarget=false;
+    const controlGroups=Array.from({length:5},()=>[]);
+    let groupSaveArmed=false,lastGroup=-1,lastGroupAt=0,lastIdleId=null;
     const patterns={grass:['0000000','0010000','0000000','0000100','0000000','0100000','0000000']};
     function showToast(s){const e=$('toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2300)}
     function send(type,data={}){if(!ws||ws.readyState!==1){showToast('尚未連上遊戲伺服器，請稍後重試。');return false}ws.send(JSON.stringify({type,...data}));return true}
@@ -155,6 +157,7 @@
           $('game').inert=!!message.ended||!guide.classList.contains('hidden')||!$('accountModal').classList.contains('hidden')||!$('historyModal').classList.contains('hidden')||!$('profileModal').classList.contains('hidden')||!$('friendsModal').classList.contains('hidden')||!$('matchFound').classList.contains('hidden')||(!$('tutorialShell').hidden&&$('tutorialShell').classList.contains('is-intro'));
           $('result').classList.toggle('show',!!message.ended);
           if(entering){
+            controlGroups.forEach(group=>group.length=0);groupSaveArmed=false;lastGroup=-1;lastIdleId=null;keys.clear();
             const base=message.buildings.find(b=>b.type==='base');
             const villagers=message.units.filter(u=>u.owner===slot&&u.type==='villager');
             const focus=base||villagers[0];
@@ -536,13 +539,105 @@
       }
       cancelTargetMode();
     }
+    function battleActive(){return !!state&&!state.ended&&!$('game').hidden&&!$('game').inert;}
+    function idleVillagers(){return state?.units.filter(u=>u.owner===slot&&u.type==='villager'&&!u.order&&!u.moving&&!u.work)||[];}
+    function selectQuickUnits(units,center=true){
+      if(!battleActive()||!units.length)return;
+      cancelTargetMode();selected=new Set(units.slice(0,60).map(u=>u.id));selectedTile=null;
+      if(units.length>60)showToast('已選取前 60 人；每次指令最多可控制 60 人。');
+      renderUI();if(center)centerSelection();else canvas.focus();
+    }
+    function selectIdle(all=false){
+      const idle=idleVillagers();if(!idle.length)return showToast('目前沒有閒置村民。');
+      const next=idle[(idle.findIndex(u=>u.id===lastIdleId)+1)%idle.length];lastIdleId=next.id;
+      selectQuickUnits(all?idle:[next]);
+    }
+    function selectArmy(){
+      const army=state?.units.filter(u=>u.owner===slot&&u.type!=='villager')||[];
+      if(!army.length)return showToast('尚未有戰鬥部隊。先完成基地，再部署將軍或招募士兵。');
+      selectQuickUnits(army,false);
+    }
+    function centerSelection(){
+      if(!battleActive())return;
+      const units=ownSelected();
+      if(units.length){camera.x=units.reduce((sum,u)=>sum+u.x,0)/units.length;camera.y=units.reduce((sum,u)=>sum+u.y,0)/units.length;}
+      else if(selectedTile){camera.x=selectedTile.x+.5;camera.y=selectedTile.y+.5;}
+      else return showToast('先選取單位或建築，再定位。');
+      clampCamera();needsDraw=true;canvas.focus();
+    }
+    function focusBase(){
+      if(!battleActive())return;
+      const base=ownBase();if(!base)return showToast('尚未建造主基地。選取村民後可開始建造。');
+      cancelTargetMode();selected.clear();selectedTile={x:base.x,y:base.y};renderUI();centerSelection();
+    }
+    function quickRecruit(){
+      if(!battleActive())return;
+      const chosen=selectedTile&&state.buildings.find(b=>b.x===selectedTile.x&&b.y===selectedTile.y&&b.owner===slot&&TRAINING[b.type]);
+      const site=chosen||ownBase();
+      if(!site||site.underConstruction)return showToast('先完成主基地或兵營，才能招募。');
+      cancelTargetMode();openRecruitmentAt(tileState(site.x,site.y));
+      recruitMenu.querySelector('summary').focus();
+    }
+    function useControlGroup(index,save=false){
+      if(!battleActive())return;
+      if(save||groupSaveArmed){
+        const units=ownSelected().slice(0,60);
+        if(!units.length)return showToast('先選取我方部隊，再記錄編隊。');
+        controlGroups[index]=units.map(u=>u.id);groupSaveArmed=false;
+        showToast(`已記錄編隊 ${index+1} · ${units.length} 人`);renderQuickCommands();canvas.focus();return;
+      }
+      const units=state.units.filter(u=>u.owner===slot&&controlGroups[index].includes(u.id));
+      if(!units.length)return showToast(`編隊 ${index+1} 尚無部隊。選取部隊後按 Ctrl+${index+1} 記錄。`);
+      const now=performance.now(),center=lastGroup===index&&now-lastGroupAt<450;
+      lastGroup=index;lastGroupAt=now;selectQuickUnits(units,center);
+    }
+    function renderQuickCommands(){
+      const idle=idleVillagers().length;
+      setText('idleCount',`閒置 ${idle}`);
+      $('selectIdle').disabled=!idle||state.ended;
+      $('selectArmy').disabled=state.ended||!state.units.some(u=>u.owner===slot&&u.type!=='villager');
+      $('focusBase').disabled=state.ended||!ownBase();
+      $('quickRecruit').disabled=state.ended||!state.buildings.some(b=>b.owner===slot&&TRAINING[b.type]&&!b.underConstruction);
+      $('centerSelection').disabled=state.ended||!selected.size&&!selectedTile;
+      $('saveControlGroup').disabled=state.ended||!selected.size;
+      $('saveControlGroup').setAttribute('aria-pressed',String(groupSaveArmed));
+      $('saveControlGroup').textContent=groupSaveArmed?'點 1–5 儲存':'記錄編隊';
+      controlGroups.forEach((group,i)=>{
+        controlGroups[i]=group.filter(id=>state.units.some(u=>u.id===id&&u.owner===slot));
+        const button=$('controlGroups').children[i],ids=controlGroups[i];
+        button.querySelector('small').textContent=ids.length?`${ids.length} 人`:'空';
+        button.setAttribute('aria-pressed',String(!!ids.length&&ids.length===selected.size&&ids.every(id=>selected.has(id))));
+        button.setAttribute('aria-label',`編隊 ${i+1}，${ids.length?ids.length+' 人':'尚未記錄'}`);
+      });
+    }
+    for(let i=0;i<5;i++){
+      const button=document.createElement('button');button.type='button';button.innerHTML=`${i+1}<small>空</small>`;
+      button.title=`${i+1} 選取；連按兩次定位；Ctrl+${i+1} 記錄`;button.setAttribute('aria-keyshortcuts',String(i+1));
+      button.onclick=()=>useControlGroup(i);$('controlGroups').appendChild(button);
+    }
+    $('selectIdle').onclick=event=>selectIdle(event.shiftKey);
+    $('selectArmy').onclick=selectArmy;$('focusBase').onclick=focusBase;
+    $('quickRecruit').onclick=quickRecruit;$('centerSelection').onclick=centerSelection;
+    $('saveControlGroup').onclick=()=>{groupSaveArmed=!groupSaveArmed;renderQuickCommands();};
+    const shortcutHelp=document.createElement('li');
+    shortcutHelp.textContent='E 輪選閒置村民，Shift+E 全選閒置村民；F2 選戰鬥部隊，Home 定位主基地，R 開啟招募，C 定位選取。Ctrl+1–5 記錄編隊，1–5 選取，連按兩次定位。觸控可開啟「快捷指揮」使用相同功能。';
+    guide.querySelector('ul').appendChild(shortcutHelp);
     window.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!guide.classList.contains('hidden')){closeGuide();return;}
-      if(commanderUI?.isOpen()||$('game').inert||event.target.matches('input,select,textarea,[contenteditable]'))return;
+      if(!battleActive()||commanderUI?.isOpen()||event.isComposing||event.target.closest?.('input,select,textarea,[contenteditable]')||event.altKey||event.metaKey)return;
+      const key=event.key.toLowerCase(),digit=/^Digit[1-5]$/.test(event.code)?Number(event.code.slice(-1)):/^[1-5]$/.test(key)?Number(key):0;
+      if(digit){event.preventDefault();if(!event.repeat)useControlGroup(digit-1,event.ctrlKey);return;}
+      if(event.ctrlKey)return;
+      if(!event.repeat&&['e','f2','home','r','c'].includes(key)){
+        event.preventDefault();
+        if(key==='e')selectIdle(event.shiftKey);
+        else if(key==='f2')selectArmy();else if(key==='home')focusBase();else if(key==='r')quickRecruit();else centerSelection();
+        return;
+      }
       if(!event.repeat&&state&&!state.ended&&event.key.toLowerCase()==='h'){focusGeneral();return;}
       if(!event.repeat&&state&&!state.ended&&event.key.toLowerCase()==='q'){targetGeneralSkill();return;}
       if(event.key==='Escape'){
-        const panel=[gameMenu,battleLog,recruitMenu].find(menu=>menu.open);
+        const panel=[gameMenu,battleLog,recruitMenu,$('quickCommands')].find(menu=>menu.open);
         if(panel){
           panel.open=false;panel.querySelector('summary').focus();return;
         }
@@ -558,7 +653,7 @@
       }
     });
     window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());window.addEventListener('resize',resize);
-    function loop(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;let vx=0,vy=0;if(keys.has('w')||keys.has('arrowup'))vy--;if(keys.has('s')||keys.has('arrowdown'))vy++;if(keys.has('a')||keys.has('arrowleft'))vx--;if(keys.has('d')||keys.has('arrowright'))vx++;if(vx||vy){camera.x+=vx*dt*9*preferences.cameraSpeed/camera.zoom;camera.y+=vy*dt*9*preferences.cameraSpeed/camera.zoom;clampCamera();needsDraw=true}
+    function loop(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;let vx=0,vy=0;if(!battleActive())keys.clear();if(keys.has('w')||keys.has('arrowup'))vy--;if(keys.has('s')||keys.has('arrowdown'))vy++;if(keys.has('a')||keys.has('arrowleft'))vx--;if(keys.has('d')||keys.has('arrowright'))vx++;if(vx||vy){camera.x+=vx*dt*9*preferences.cameraSpeed/camera.zoom;camera.y+=vy*dt*9*preferences.cameraSpeed/camera.zoom;clampCamera();needsDraw=true}
       const animation=state&&!state.ended&&(state.units.some(u=>u.moving||u.work||now-u.receivedAt<u.duration)||(state.effects??[]).some(e=>state.elapsed+(now-state.receivedAt)/1000-e.at<(e.kind==='income'?1.2:.75)));
       if(state&&(needsDraw||orderMarker||drag?.moved||animation))draw();
       requestAnimationFrame(loop)}
@@ -672,6 +767,7 @@
       needsDraw=true;
       updateTutorial();
       commanderUI?.updateHUD();
+      renderQuickCommands();
     }
     function renderUnitList(units){
       const list=$('unitList');
@@ -1120,7 +1216,7 @@
     let profileDraftAvatar='compass:mint',profileImage=null,profileReturnFocus=null,profileRequest=0,profileBusy=false;
     function renderAvatar(node,value){
       node.replaceChildren();node.style.background='';
-      if(typeof value==='string'&&/^commander:(captain|scout|observer|guardian|engineer|medic)$/.test(value)){const img=document.createElement('img');img.src='/assets/commanders/'+value.split(':')[1]+'.png';img.dataset.character=value.split(':')[1];img.alt='將軍頭像';node.appendChild(img);}
+      if(typeof value==='string'&&/^commander:(captain|scout|observer|guardian|engineer|medic)$/.test(value)){delete node.dataset.portrait;CommanderPortraits.render(node,value.split(':')[1]);}
       else if(typeof value==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(value)){
         const img=document.createElement('img');img.src=value;img.alt='自訂指揮官頭像';node.appendChild(img);
       }else{
@@ -1676,7 +1772,7 @@
 
     function focusGeneral(id=state?.general?.unitId){
       const unit=state?.units.find(u=>u.id===id&&u.owner===slot);if(!unit)return showToast('先完成主基地，再部署將軍。');
-      selected=new Set([unit.id]);selectedTile=null;camera.x=unit.x;camera.y=unit.y;clampCamera();renderUI();canvas.focus();
+      cancelTargetMode();selected=new Set([unit.id]);selectedTile=null;camera.x=unit.x;camera.y=unit.y;clampCamera();renderUI();canvas.focus();
     }
     function targetGeneralSkill(){
       if(!state||state.ended||!state.general?.unitId)return showToast('請先部署將軍。');
@@ -1694,7 +1790,7 @@
     commanderUI=CommanderUI.create({api:accountApi,account:()=>currentAccount,state:()=>state,slot:()=>slot,notify:showToast,command,focus:focusGeneral,target:targetGeneralSkill,targeting:()=>generalTarget});
     for(const [id,name] of [['captain','鳴嵐'],['scout','莉緹'],['observer','霧羽'],['guardian','凜夏'],['engineer','柚芽'],['medic','芙蕾']]){
       const button=document.createElement('button');button.type='button';button.className='portrait-avatar';button.dataset.avatar='commander:'+id;button.dataset.name=name;button.setAttribute('aria-label',name+'角色頭像');
-      const img=document.createElement('img');img.src='/assets/commanders/'+id+'.png';img.alt='';button.appendChild(img);
+      CommanderPortraits.render(button,id);
       button.onclick=()=>{profileImage=null;$('avatarZoom').disabled=true;profileDraftAvatar='commander:'+id;updateAvatarPreview();};$('avatarChoices').appendChild(button);
     }
 

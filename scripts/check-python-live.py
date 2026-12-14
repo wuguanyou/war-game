@@ -46,7 +46,7 @@ async def main(base):
         assert {item['id'] for item in roster} == {'captain','scout','observer','guardian','engineer','medic'}
         denied = await api.get('/api/commanders')
         assert denied.status_code == 401
-        assets = ['assets/game.js','assets/base.css','assets/command-center.css','assets/commanders-ui.js',
+        assets = ['assets/game.js','assets/base.css','assets/command-center.css','assets/commanders-ui.js','assets/portraits.js','assets/interaction.css',
                   'assets/scenes/harbor-dawn-v1.png','assets/scenes/headquarters-day-v1.png']
         assets += [item['art'].lstrip('/') for item in roster]
         for name in assets:
@@ -56,7 +56,7 @@ async def main(base):
             if name.endswith(('.js', '.css')):
                 actual, expected = actual.replace(b'\r\n', b'\n'), expected.replace(b'\r\n', b'\n')
             assert hashlib.sha256(actual).digest() == hashlib.sha256(expected).digest(), name
-        print('Python health, account database/schema, protected collection, catalogue and 12 exact release assets: OK', flush=True)
+        print(f'Python health, account database/schema, protected collection, catalogue and {len(assets)} exact release assets: OK', flush=True)
     parsed = urlsplit(base)
     url = ('wss' if parsed.scheme == 'https' else 'ws') + '://' + parsed.netloc + '/'
     async with connect(url, origin=base) as host, connect(url, origin=base) as guest:
