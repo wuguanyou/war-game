@@ -230,13 +230,26 @@ def friends(db, first, second):
         return bool(row and row["status"] == "accepted")
 
 
-def search_friend(db, username, user_id):
-    if not USERNAME.fullmatch(username):
-        raise AccountError(400, "請輸入完整登入帳號（3–24位英數或底線）。")
+def search_friend(db, query, user_id):
+    query = query.strip().removeprefix("@").lower()
+    if not 1 <= len(query) <= 32:
+        raise AccountError(400, "請輸入 1–32 字的帳號或顯示名稱。")
+    # Treat user input literally, including underscores in login accounts.
+    pattern = "%" + query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
     with db.transaction() as tx:
-        row = tx.one("""SELECT a.id,a.username,a.display_name,p.avatar FROM game_accounts a
-                        LEFT JOIN game_profiles p ON p.account_id=a.id WHERE a.username=%s AND a.id<>%s""", (username, user_id))
-        return dict(user=friend_user(row) if row else None)
+        rows = tx.rows("""SELECT a.id,a.username,a.display_name,p.avatar FROM game_accounts a
+                          LEFT JOIN game_profiles p ON p.account_id=a.id
+                          WHERE a.id<>%s AND (LOWER(a.username) LIKE %s ESCAPE '!'
+                          OR LOWER(a.display_name) LIKE %s ESCAPE '!')
+                          ORDER BY CASE WHEN LOWER(a.username)=%s THEN 0
+                          WHEN LOWER(a.display_name)=%s THEN 1 ELSE 2 END,a.username,a.id
+                          LIMIT 11""", (user_id, pattern, pattern, query, query))
+    users = [friend_user(row) for row in rows[:10]]
+    # Preserve the single-user response for older clients using an exact account.
+    user = next((item for item in users if item["username"] == query), None)
+    if not user and len(users) == 1:
+        user = users[0]
+    return dict(user=user, users=users, hasMore=len(rows) > 10)
 
 
 def change_friendship(db, user_id, data):
@@ -383,8 +396,8 @@ async def accounts_api(request: Request, operation: str):
         if operation == "history":
             return respond(await run_in_threadpool(history, db, user["id"]))
         if operation == "friends/search":
-            username = request.query_params.get("username", "").strip().lower()
-            return respond(await run_in_threadpool(search_friend, db, username, user["id"]))
+            query = request.query_params.get("q", request.query_params.get("username", ""))
+            return respond(await run_in_threadpool(search_friend, db, query, user["id"]))
         if operation == "friends":
             if request.method == "POST":
                 rate_limit(request)

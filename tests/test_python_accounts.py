@@ -160,3 +160,60 @@ def test_account_friends_profile_websocket_and_match_history(db):
                 tx.execute("UPDATE game_accounts SET display_name=%s WHERE id=%s", ("rollback", first["id"]))
                 raise RuntimeError("Rollback test")
         assert alice.get("/api/account").json()["user"]["name"] == "新將軍"
+
+
+def test_friend_search_names_duplicates_literals_and_selected_recipient(db):
+    with TestClient(app) as client:
+        app.state.database = app.state.rooms.database = db
+        assert client.get("/api/friends/search", params={"q": "龍使"}).status_code == 401
+        response = client.post("/api/register", json=dict(
+            username="search_self", name="龍使", password="friend-search-test-A7"))
+        assert response.status_code == 200, response.text
+        me = response.json()["user"]
+        players = [("dragon", "龍使"), ("dragon_two", "龍使"), ("aaa", "dragon"),
+                   ("blue_under", "海風"), ("bluelunder", "海風"), ("percent", "勝率100%"),
+                   ("exclaim", "加油!"), ("quote", "O'Captain")]
+        players += [(f"scout{i:02}", "測試斥候") for i in range(12)]
+        ids = {username: str(uuid4()) for username, _ in players}
+        with db.transaction() as tx:
+            for username, name in players:
+                tx.execute("INSERT INTO game_accounts (id,username,display_name,password_hash) VALUES (%s,%s,%s,%s)",
+                           (ids[username], username, name, "unused-test-hash"))
+
+        def search(query, parameter="q"):
+            result = client.get("/api/friends/search", params={parameter: query})
+            assert result.status_code == 200, result.text
+            return result.json()
+
+        twins = search("龍使")
+        assert [u["username"] for u in twins["users"]] == ["dragon", "dragon_two"]
+        assert twins["user"] is None  # Same display name must not silently choose someone.
+        assert me["id"] not in [u["id"] for u in twins["users"]]
+        assert set(twins["users"][0]) == {"id", "username", "name", "avatar"}
+        assert len(search("龍")["users"]) == 2
+        assert [u["username"] for u in search("DRAG")["users"]] == ["aaa", "dragon", "dragon_two"]
+        exact = search("dragon")
+        assert [u["username"] for u in exact["users"]] == ["dragon", "aaa", "dragon_two"]
+        assert exact["user"]["id"] == ids["dragon"]
+        assert search(" @DRAGON ")["user"]["id"] == ids["dragon"]
+        assert search("dragon", "username")["user"]["id"] == ids["dragon"]
+        assert [u["username"] for u in search("blue_under")["users"]] == ["blue_under"]
+        assert {u["username"] for u in search("_")["users"]} == {"blue_under", "dragon_two"}
+        assert [u["username"] for u in search("%")["users"]] == ["percent"]
+        assert [u["username"] for u in search("!")["users"]] == ["exclaim"]
+        assert [u["username"] for u in search("O'Captain")["users"]] == ["quote"]
+        assert search("不存在") == dict(user=None, users=[], hasMore=False)
+        capped = search("斥候")
+        assert len(capped["users"]) == 10 and capped["hasMore"] is True
+        assert [u["username"] for u in capped["users"]] == [f"scout{i:02}" for i in range(10)]
+        for query in ("", "   ", "@", "龍" * 33):
+            assert client.get("/api/friends/search", params={"q": query}).status_code == 400
+
+        chosen = twins["users"][1]
+        result = client.post("/api/friends", json=dict(action="request", username=chosen["username"], accountId=chosen["id"]))
+        assert result.status_code == 200, result.text
+        assert [u["id"] for u in result.json()["outgoing"]] == [ids["dragon_two"]]
+        with db.transaction() as tx:
+            rows = tx.rows("SELECT account_low,account_high,requester_id FROM game_friendships")
+        assert len(rows) == 1 and rows[0]["requester_id"] == me["id"]
+        assert {rows[0]["account_low"], rows[0]["account_high"]} == {me["id"], ids["dragon_two"]}

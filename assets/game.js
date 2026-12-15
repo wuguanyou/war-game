@@ -1354,7 +1354,7 @@
         ];
         $('friendRows').appendChild(friendRow(user,actions));
       }
-      if(!rows.length){const empty=document.createElement('p');empty.className='friend-empty';empty.textContent=friendsTab==='List'?'尚無好友，搜尋完整帳號即可送出申請。':friendsTab==='Incoming'?'目前沒有收到好友申請。':'目前沒有等待回覆的申請。';$('friendRows').appendChild(empty);}
+      if(!rows.length){const empty=document.createElement('p');empty.className='friend-empty';empty.textContent=friendsTab==='List'?'尚無好友，搜尋帳號或顯示名稱即可送出申請。':friendsTab==='Incoming'?'目前沒有收到好友申請。':'目前沒有等待回覆的申請。';$('friendRows').appendChild(empty);}
     }
     async function loadFriends(silent=false){
       if(friendsBusy||$('friendSearchButton').disabled)return;const request=++friendsRequest;
@@ -1384,13 +1384,17 @@
       finally{friendsBusy=false;for(const b of $('friendsModal').querySelectorAll('button'))b.disabled=false;renderFriends();}
     }
     $('friendSearchForm').onsubmit=async event=>{
-      event.preventDefault();if(friendsBusy)return;
+      event.preventDefault();if(friendsBusy||$('friendSearchButton').disabled)return;
       const request=++friendsRequest;$('friendSearchButton').disabled=true;$('friendSearchResult').replaceChildren();setText('friendsStatus','搜尋中…');
       try{
-        const data=await accountApi('/api/friends/search?username='+encodeURIComponent($('friendSearchInput').value.trim()));if(request!==friendsRequest)return;
-        if(!data.user){setText('friendsStatus','找不到這個帳號，請確認輸入完整登入帳號；無法搜尋自己。');return;}
-        const relation=friendsData.friends.some(u=>u.id===data.user.id)?'已是好友':friendsData.incoming.some(u=>u.id===data.user.id)?'對方已申請，請查看收到申請':friendsData.outgoing.some(u=>u.id===data.user.id)?'已送出申請':'';
-        $('friendSearchResult').appendChild(friendRow(data.user,[{label:relation||'加為好友',disabled:!!relation,run:()=>friendAction('request',data.user)}]));setText('friendsStatus','找到這位指揮官。');
+        const data=await accountApi('/api/friends/search?q='+encodeURIComponent($('friendSearchInput').value.trim()));if(request!==friendsRequest)return;
+        const users=data.users||(data.user?[data.user]:[]);
+        if(!users.length){setText('friendsStatus','找不到符合的玩家。請確認對方已註冊，或改用登入帳號；不會列出自己。');return;}
+        for(const user of users){
+          const relation=friendsData.friends.some(u=>u.id===user.id)?'已是好友':friendsData.incoming.some(u=>u.id===user.id)?'對方已申請，請查看收到申請':friendsData.outgoing.some(u=>u.id===user.id)?'已送出申請':'';
+          $('friendSearchResult').appendChild(friendRow(user,[{label:relation||'加為好友',disabled:!!relation,run:()=>friendAction('request',user)}]));
+        }
+        setText('friendsStatus',data.hasMore?'先顯示 10 位玩家，請輸入更完整的名字或帳號縮小範圍。':`找到 ${users.length} 位玩家，請確認 @帳號後加入好友。`);
       }catch(error){if(request===friendsRequest)setText('friendsStatus',error.message);}finally{$('friendSearchButton').disabled=false;}
     };
     function inviteFriend(user){

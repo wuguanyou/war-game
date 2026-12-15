@@ -95,6 +95,60 @@ test('signed-in collection: unlock, select, artwork, avatar and failed save feed
   } finally {ui.close();}
 });
 
+test('friend search: Chinese names, duplicate candidates and the selected account', async () => {
+  const twins=[{id:'one',username:'dragon',name:'龍使',avatar:'commander:guardian'},
+    {id:'two',username:'dragon_two',name:'龍使',avatar:'compass:mint'}];
+  let friends={friends:[],incoming:[],outgoing:[]}, sent=null, query='';
+  const ui=browser(async (url,options) => {
+    let data;
+    if(url==='/api/account') data={available:true,user:{id:'me',name:'我',username:'ui_test',avatar:'compass:mint',settings:{tutorialCompleted:true}}};
+    else if(url==='/assets/commanders/catalog.json') data=catalog;
+    else if(url==='/api/commanders') data={owned:['captain'],selected:'captain',medals:0,catalog};
+    else if(url.startsWith('/api/friends/search?')) {
+      query=new URL(url,ORIGIN).searchParams.get('q');
+      data={users:query==='不存在'?[]:twins,hasMore:query==='龍'};
+    } else if(url==='/api/friends') {
+      if(options?.method==='POST') {
+        sent=JSON.parse(options.body);
+        friends={...friends,outgoing:[twins.find(u=>u.id===sent.accountId)]};
+      }
+      data=friends;
+    } else throw new Error('Unexpected request '+url);
+    return new Response(JSON.stringify(data),{status:200});
+  });
+  const get=id=>ui.doc.getElementById(id);
+  try {
+    await until(()=>!get('titleStart').disabled,'account ready');
+    get('titleStart').click();get('openFriends').click();
+    await until(()=>get('friendsStatus').textContent==='已更新好友名單。','friends loaded');
+    async function search(value) {
+      get('friendSearchInput').value=value;
+      assert.equal(get('friendSearchInput').checkValidity(),true,'Chinese display names can be submitted');
+      get('friendSearchForm').requestSubmit();
+      await until(()=>!get('friendSearchButton').disabled,'search finished');
+    }
+    await search('龍使');
+    assert.equal(query,'龍使');
+    const rows=()=>[...get('friendSearchResult').querySelectorAll('.friend-row')];
+    assert.equal(rows().length,2);
+    assert.deepEqual(rows().map(r=>r.querySelector('strong').textContent),['龍使','龍使']);
+    assert.deepEqual(rows().map(r=>r.querySelector('small').textContent),['@dragon','@dragon_two']);
+    assert.match(get('friendsStatus').textContent,/確認 @帳號/);
+    rows()[1].querySelector('button').click();
+    await until(()=>get('friendsStatus').textContent==='已送出好友申請。','friend request sent');
+    assert.deepEqual(sent,{action:'request',username:'dragon_two',accountId:'two'});
+    await search('龍使');
+    assert.equal(rows()[0].querySelector('button').disabled,false);
+    assert.equal(rows()[1].querySelector('button').disabled,true);
+    assert.equal(rows()[1].querySelector('button').textContent,'已送出申請');
+    await search('龍');assert.match(get('friendsStatus').textContent,/縮小範圍/);
+    await search('不存在');
+    assert.equal(rows().length,0);
+    assert.match(get('friendsStatus').textContent,/找不到符合的玩家/);
+    assert.deepEqual(ui.errors,[]);
+  } finally {ui.close();}
+});
+
 test('guest practice: selected character, base, deploy, target skill, cooldown and movement', async () => {
   const transport = await require('./frontend-transport.cjs')(ROOT);
   const health = await transport.fetch('/healthz');assert.equal(health.status,200);
