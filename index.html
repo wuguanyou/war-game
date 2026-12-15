@@ -233,7 +233,7 @@
   </div>
   <div class="modal profile-modal hidden" id="friendsModal" role="dialog" aria-modal="true" aria-labelledby="friendsTitle"><section class="profile-sheet friends-sheet">
     <header class="profile-head"><div><small>ALLIES OF THE ISLES</small><h2 id="friendsTitle">好友與盟友</h2></div><button id="closeFriends" type="button" aria-label="關閉好友">×</button></header>
-    <form id="friendSearchForm" class="friend-search"><label for="friendSearchInput">以完整登入帳號尋找玩家</label><div><input id="friendSearchInput" placeholder="例如 island_captain" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required autocomplete="off"><button class="fantasy-button" id="friendSearchButton" type="submit">搜尋</button></div></form>
+    <form id="friendSearchForm" class="friend-search"><label for="friendSearchInput">以帳號或顯示名稱尋找玩家</label><div><input id="friendSearchInput" placeholder="輸入好友名字或 @帳號" maxlength="32" required autocomplete="off"><button class="fantasy-button" id="friendSearchButton" type="submit">搜尋</button></div></form>
     <div id="friendSearchResult" class="friend-list"></div><p id="friendsStatus" role="status"></p>
     <div class="friend-tabs" role="tablist" aria-label="好友分類"><button id="friendsListTab" role="tab" aria-selected="true" aria-controls="friendRows">好友名單</button><button id="friendsIncomingTab" role="tab" aria-selected="false" aria-controls="friendRows">收到申請</button><button id="friendsOutgoingTab" role="tab" aria-selected="false" aria-controls="friendRows">已送出</button></div>
     <div id="friendRows" class="friend-list" role="tabpanel" aria-labelledby="friendsListTab"></div>
